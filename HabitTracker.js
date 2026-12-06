@@ -1,6 +1,8 @@
 // John64 - Scriptable Habit Tracker
 
 // ==== USER CONFIGURATION ====
+const PREVIEW = false; // true if you want to see a preview
+
 const HABIT_NAME = "Read";
 const FOLDER_NAME = "Habits";
 const YEAR = 2026;
@@ -8,9 +10,10 @@ const YEAR = 2026;
 const START_DATE = new Date(YEAR, 0, 1);
 const END_DATE = new Date(YEAR, 11, 31);
 
+// Adjust these values for your device (these are measured on an iPhone 13)
 const DEVICE_WIDGET_SIZES = {
   small:  { w: 158, h: 158 },
-  medium: { w: 348, h: 158 },
+  medium: { w: 348, h: 164 },
   large:  { w: 348, h: 354 },
 };
 
@@ -25,7 +28,6 @@ const GRID_COLOR_MISSED = new Color("#002738");
 const GRID_COLOR_UNFILLED = new Color("#FFFFFF", 0.2);
 
 const FONT_REGULAR = new Font("Menlo", 12);
-const FONT_BOLD = new Font("Menlo-Bold", 12);
 
 const USER_DATE_FORMAT = 2;
 
@@ -36,10 +38,10 @@ const FAMILY = config.widgetFamily ?? "medium";
 const { w: WIDGET_WIDTH, h: WIDGET_HEIGHT } =
   DEVICE_WIDGET_SIZES[FAMILY] ?? DEVICE_WIDGET_SIZES.medium;
 
-const PADDING_TOP = FAMILY === "small" ? 5 : 6;
+const PADDING_TOP = FAMILY === "small" ? 5 : 10;
 const PADDING_BOTTOM = FAMILY === "small" ? 5 : 6;
-const PADDING_HORIZONTAL = FAMILY === "small" ? 14 : 20;
-const HEADER_TO_GRID_GAP = 3;
+const PADDING_HORIZONTAL = FAMILY === "small" ? 14 : 17;
+const HEADER_TO_GRID_GAP = 5;
 const HEADER_HEIGHT = 14;
 
 const MIN_SPACING = FAMILY === "small" ? 1.5 : 2;
@@ -147,7 +149,7 @@ function bestLayout(totalDays, usableW, usableH, spacing) {
 }
 
 // ==== INTERACTIVE MODE ====
-if (!config.runsInWidget) {
+if (!config.runsInWidget && !PREVIEW) {
   const data = await loadHabitData();
   const today = getTodayKey();
 
@@ -205,28 +207,36 @@ widget.backgroundGradient = overlay;
 const stats = getHabitStats(HABIT_DATA, START_DATE);
 
 // Header
-const header = widget.addStack();
-header.layoutHorizontally();
+const HEADER_W = COLUMNS * ELEMENT_SIZE + (COLUMNS - 1) * MIN_SPACING;
+const SIDE_W = 62;
+
+const headerRow = widget.addStack();
+headerRow.addSpacer();
+const header = headerRow.addStack();
+header.size = new Size(HEADER_W, HEADER_HEIGHT);
 header.centerAlignContent();
+headerRow.addSpacer();
 
 const leftWrap = header.addStack();
-leftWrap.centerAlignContent();
 const streakText = leftWrap.addText(`${stats.currentStreak}/${stats.maxStreak}`);
 streakText.font = FONT_REGULAR;
 streakText.textColor = new Color(TEXT_COLOR.hex, 0.6);
 
 header.addSpacer();
 
-const centerWrap = header.addStack();
-centerWrap.centerAlignContent();
-const titleText = centerWrap.addText(HABIT_NAME);
-titleText.font = FONT_BOLD;
+const titleText = header.addText(HABIT_NAME);
+titleText.font = FONT_REGULAR;
 titleText.textColor = TEXT_COLOR;
 
 header.addSpacer();
 
 const rightWrap = header.addStack();
-rightWrap.centerAlignContent();
+if (FAMILY !== "small") {
+  leftWrap.size = new Size(SIDE_W, HEADER_HEIGHT);
+  leftWrap.addSpacer();
+  rightWrap.size = new Size(SIDE_W, HEADER_HEIGHT);
+  rightWrap.addSpacer();
+}
 const progressText = rightWrap.addText(`${stats.filledCount}/${stats.daysElapsed}`);
 progressText.font = FONT_REGULAR;
 progressText.textColor = new Color(TEXT_COLOR.hex, 0.6);
@@ -238,49 +248,38 @@ const todayMidnight = new Date(NOW);
 todayMidnight.setHours(0, 0, 0, 0);
 
 const GRID_W = COLUMNS * ELEMENT_SIZE + (COLUMNS - 1) * MIN_SPACING;
-const SIDE_MARGIN = Math.max(0, (USABLE_W - GRID_W) / 2);
+const GRID_H = ROWS * ELEMENT_SIZE + (ROWS - 1) * MIN_SPACING;
 
-const gridContainer = widget.addStack();
-gridContainer.layoutHorizontally();
-gridContainer.addSpacer(SIDE_MARGIN);
+const ctx = new DrawContext();
+ctx.size = new Size(GRID_W, GRID_H);
+ctx.opaque = false;
+ctx.respectScreenScale = true;
 
-const gridStack = gridContainer.addStack();
-gridStack.layoutVertically();
-gridStack.spacing = MIN_SPACING;
+for (let i = 0; i < DAYS_TOTAL; i++) {
+  const dayDate = new Date(START_DATE.getTime() + i * MS_PER_DAY);
+  const filled = HABIT_DATA[formatDate(dayDate)] === true;
+  const isToday = dayDate.toDateString() === NOW.toDateString();
+  const isPast = dayDate < todayMidnight;
 
-for (let row = 0; row < ROWS; row++) {
-  const rowStack = gridStack.addStack();
-  rowStack.layoutHorizontally();
-  rowStack.spacing = MIN_SPACING;
+  let color = GRID_COLOR_UNFILLED;
+  if (filled) color = GRID_COLOR_FILLED;
+  else if (isToday) color = GRID_COLOR_TODAY;
+  else if (isPast) color = GRID_COLOR_MISSED;
 
-  for (let col = 0; col < COLUMNS; col++) {
-    const dayIndex = row * COLUMNS + col;
-
-    if (dayIndex >= DAYS_TOTAL) {
-      const ph = rowStack.addStack();
-      ph.size = new Size(ELEMENT_SIZE, ELEMENT_SIZE);
-      continue;
-    }
-
-    const dayDate = new Date(START_DATE.getTime() + dayIndex * MS_PER_DAY);
-    const key = formatDate(dayDate);
-    const filled = HABIT_DATA[key] === true;
-    const isToday = dayDate.toDateString() === NOW.toDateString();
-    const isPast = dayDate < todayMidnight;
-
-    const square = rowStack.addStack();
-    square.size = new Size(ELEMENT_SIZE, ELEMENT_SIZE);
-    square.cornerRadius = ELEMENT_RADIUS;
-
-    if (filled) square.backgroundColor = GRID_COLOR_FILLED;
-    else if (isToday) square.backgroundColor = GRID_COLOR_TODAY;
-    else if (isPast) square.backgroundColor = GRID_COLOR_MISSED;
-    else square.backgroundColor = GRID_COLOR_UNFILLED;
-  }
+  const x = (i % COLUMNS) * (ELEMENT_SIZE + MIN_SPACING);
+  const y = Math.floor(i / COLUMNS) * (ELEMENT_SIZE + MIN_SPACING);
+  const path = new Path();
+  path.addRoundedRect(new Rect(x, y, ELEMENT_SIZE, ELEMENT_SIZE), ELEMENT_RADIUS, ELEMENT_RADIUS);
+  ctx.addPath(path);
+  ctx.setFillColor(color);
+  ctx.fillPath();
 }
 
-gridContainer.addSpacer(SIDE_MARGIN);
+const gridImage = widget.addImage(ctx.getImage());
+gridImage.imageSize = new Size(GRID_W, GRID_H);
+gridImage.centerAlignImage();
 widget.addSpacer();
 
 Script.setWidget(widget);
+if (PREVIEW && !config.runsInWidget) await widget.presentMedium();
 Script.complete();
