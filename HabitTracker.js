@@ -12,7 +12,7 @@ const END_DATE = new Date(YEAR, 11, 31);
 
 // Adjust these values for your device (these are measured on an iPhone 13)
 const DEVICE_WIDGET_SIZES = {
-  small:  { w: 158, h: 158 },
+  small:  { w: 158, h: 164 },
   medium: { w: 348, h: 164 },
   large:  { w: 348, h: 354 },
 };
