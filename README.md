@@ -57,8 +57,8 @@ The widget sizes are pre-set for **iPhone 13**. If you use a different device, u
 ```js
 // Pre-set for iPhone 13
 const DEVICE_WIDGET_SIZES = {
-  small:  { w: 158, h: 158 },
-  medium: { w: 348, h: 158 },
+  small:  { w: 158, h: 164 },
+  medium: { w: 348, h: 164 },
   large:  { w: 348, h: 354 },
 };
 ```
