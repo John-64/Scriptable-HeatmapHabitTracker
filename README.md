@@ -2,9 +2,9 @@
 A minimalist iOS habit tracker widget built for [Scriptable](https://scriptable.app). Tracks a single habit over a custom date range, displays progress as a grid of colored squares, featuring a streak counter, a tracker for the total number of completed habits versus the total planned and saves everything automatically to **iCloud Drive** — so your data syncs across all your devices without any extra setup.
 
 <p align="center" style="flex; justify-items: center; align-items: center;">
-  <img src="media/small.jpg" alt="Habit Tracker Widget" width="20%"/>
-  <img src="media/medium.jpg" alt="Habit Tracker Widget" width="40%"/>
-  <img src="media/big.jpg" alt="Habit Tracker Widget" width="35%"/>
+  <img src="media/small.png" alt="Habit Tracker Widget" width="20%"/>
+  <img src="media/medium.png" alt="Habit Tracker Widget" width="40%"/>
+  <img src="media/big.png" alt="Habit Tracker Widget" width="35%"/>
 </p>
 
 What makes it especially motivating is the **streak system**: seeing your current streak grow day after day creates a strong visual incentive to stay consistent, while the best streak gives you a clear goal to beat. The value on the top left shows your **current streak / best streak**, while the value on the top right shows **completed days / total elapsed days**.
